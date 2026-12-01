@@ -1,0 +1,15 @@
+.DS_Store
+.idea
+.mvn
+.settings
+target
+.classpath
+.factorypath
+.project
+
+.env
+
+CONFIG.md
+*.class
+*.iml
+.vscode

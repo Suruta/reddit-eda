@@ -1,0 +1,51 @@
+### Sample requests (VS Code "REST Client" or IntelliJ HTTP client). Run top to bottom.
+
+### 1. Sign up -> user.registered -> activation mail from notification-service
+POST http://localhost:9001/api/v1/auth/signup
+Content-Type: application/json
+
+{ "username": "alice", "email": "alice@example.com", "password": "secret123" }
+
+### 2. Open the activation link from the mail (or take the token from the mail text)
+GET http://localhost:9001/api/v1/auth/accountVerification/PASTE_TOKEN_HERE
+
+### 3. Log in and copy the "token" value into the @token variable below
+POST http://localhost:9001/api/v1/auth/login
+Content-Type: application/json
+
+{ "username": "alice", "password": "secret123" }
+
+###
+@token = PASTE_JWT_HERE
+
+### 4. Create a subreddit
+POST http://localhost:9002/api/v1/subreddits
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "java", "description": "All about Java" }
+
+### 5. Create a post -> post.created -> vote-service learns about the post
+POST http://localhost:9002/api/v1/posts
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "postName": "Hello Kafka", "url": "https://kafka.apache.org", "description": "First post", "subredditId": 1 }
+
+### 6. Vote -> vote.cast -> content-service updates vote_count
+POST http://localhost:9003/api/v1/votes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "postId": 1, "voteType": "UPVOTE" }
+
+### 7. Check the vote count on the post
+GET http://localhost:9002/api/v1/posts/1
+Authorization: Bearer {{token}}
+
+### 8. Comment (log in as a SECOND user first) -> comment.created -> mail to the post author
+POST http://localhost:9002/api/v1/comments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "postId": 1, "text": "Nice post!" }
