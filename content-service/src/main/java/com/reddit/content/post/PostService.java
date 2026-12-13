@@ -76,7 +76,7 @@ public class PostService {
     }
 
     private void apply(Post post, PostRequest request) {
-        Subreddit subreddit = subredditRepository.findById(request.getSubredditId())
+        Subreddit subreddit = subredditRepository.findByName(request.getSubredditName())
                 .orElseThrow(() -> new SpringRedditException("Subreddit not found"));
         post.setPostName(request.getPostName());
         post.setUrl(request.getUrl());
