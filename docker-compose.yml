@@ -1,0 +1,61 @@
+services:
+  kafka-cluster:
+    image: lensesio/fast-data-dev
+    container_name: kafka-cluster
+    ports:
+      - "2181:2181"
+      - "3030:3030"
+      - "9092:9092"
+      - "8081:8081"
+      - "8082:8082"
+    environment:
+      ADV_HOST: kafka-cluster
+
+  kafka-ui:
+    image: kafbat/kafka-ui
+    container_name: kafka-ui
+    depends_on:
+      - kafka-cluster
+    ports:
+      - "8080:8080"
+    environment:
+      DYNAMIC_CONFIG_ENABLED: "true"
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka-cluster:9092
+
+  user-db:
+    image: postgres:17
+    container_name: user-db
+    ports:
+      - "5433:5432"
+    environment: &db-env
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-12345678}
+      POSTGRES_DB: user_db
+
+  content-db:
+    image: postgres:17
+    container_name: content-db
+    ports:
+      - "5434:5432"
+    environment:
+      <<: *db-env
+      POSTGRES_DB: content_db
+
+  vote-db:
+    image: postgres:17
+    container_name: vote-db
+    ports:
+      - "5435:5432"
+    environment:
+      <<: *db-env
+      POSTGRES_DB: vote_db
+
+  notification-db:
+    image: postgres:17
+    container_name: notification-db
+    ports:
+      - "5436:5432"
+    environment:
+      <<: *db-env
+      POSTGRES_DB: notification_db
