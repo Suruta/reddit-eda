@@ -18,6 +18,20 @@
 		<lombok.version>1.18.42</lombok.version>
 	</properties>
 	<dependencies>
+		<!-- Testing -->
+		<dependency>
+    	<groupId>org.testcontainers</groupId>
+    	<artifactId>testcontainers-junit-jupiter</artifactId>
+    	<scope>test</scope>
+		</dependency>
+
+		<dependency>
+    	<groupId>org.testcontainers</groupId>
+    	<artifactId>testcontainers</artifactId>
+    	<scope>test</scope>
+		</dependency>
+
+		<!-- Swagger -->
 		<dependency>
     		<groupId>org.springdoc</groupId>
     		<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
@@ -88,6 +102,19 @@
 			<version>0.11.5</version>
 		</dependency>
 	</dependencies>
+
+	<!-- To avoid specifying versions in test-containers -->
+	<dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-bom</artifactId>
+            <version>2.0.5</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+    </dependencies>
+	</dependencyManagement>
 
 	<build>
 		<plugins>
