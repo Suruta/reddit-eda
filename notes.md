@@ -1,4 +1,4 @@
-run kafka cluster
+## Run kafka cluster
 ```cmd
 docker run --rm -d \
 	--network kafka-net \
@@ -12,7 +12,7 @@ docker run --rm -d \
 	lensesio/fast-data-dev
 ```
 
-run kafka ui
+## Run kafka ui
 ```cmd
 docker run --rm -d \
 	--network kafka-net \
@@ -24,7 +24,7 @@ docker run --rm -d \
 	kafbat/kafka-ui
 ```
 
-run dbs
+## Run dbs
 ```cmd
 docker run --rm -d \
 	--name user-db \
@@ -55,3 +55,20 @@ docker run --rm -d \
 	-e POSTGRES_PASSWORD=12345678 \
 	postgres:17
 ```
+
+## build service without running
+```cmd
+cd <service name>
+docker build -t <give service name>:<version> .
+```
+
+### through docker compose
+```cmd
+docker compose build <service name>
+```
+
+### build all of them
+```cmd
+docker compose build
+```
+
