@@ -32,6 +32,11 @@ services:
       POSTGRES_USER: app
       POSTGRES_PASSWORD: ${DB_PASSWORD:-12345678}
       POSTGRES_DB: user_db
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d user_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   content-db:
     image: postgres:17
@@ -41,6 +46,11 @@ services:
     environment:
       <<: *db-env
       POSTGRES_DB: content_db
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d content_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   vote-db:
     image: postgres:17
@@ -50,6 +60,11 @@ services:
     environment:
       <<: *db-env
       POSTGRES_DB: vote_db
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d vote_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   notification-db:
     image: postgres:17
@@ -59,3 +74,77 @@ services:
     environment:
       <<: *db-env
       POSTGRES_DB: notification_db
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d notification_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  content-service:
+    image: content-service:1.0.0
+    ports:
+      - "9002:9002"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://content-db:5432/content_db
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka-cluster:9092
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+    depends_on:
+      content-db:
+        condition: service_healthy
+      kafka-cluster:
+        condition: service_started
+
+  notification-service:
+    image: notification-service:1.0.0
+    container_name: notification-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://notification-db:5432/notification_db
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka-cluster:9092
+      DB_USERNAME: app
+      DB_PASSWORD: ${DB_PASSWORD:-12345678}
+      AGENTMAIL_USER: ${AGENTMAIL_USER}
+      AGENTMAIL_API_KEY: ${AGENTMAIL_API_KEY}
+      MAIL_FROM: ${MAIL_FROM:-suruta@agentmail.to}
+    depends_on:
+      notification-db:
+        condition: service_healthy
+      kafka-cluster:
+        condition: service_started
+
+  user-service:
+    image: user-service:1.0.0
+    container_name: user-service
+    ports:
+      - "9001:9001"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://user-db:5432/user_db
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka-cluster:9092
+      DB_USERNAME: app
+      DB_PASSWORD: ${DB_PASSWORD:-12345678}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+      JWT_EXPIRATION_DATE: ${JWT_EXPIRATION_DATE}
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:9001}
+    depends_on:
+      user-db:
+        condition: service_healthy
+      kafka-cluster:
+        condition: service_started
+
+  vote-service:
+    image: vote-service:1.0.0
+    container_name: vote-service
+    ports:
+      - "9003:9003"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://vote-db:5432/vote_db
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka-cluster:9092
+      DB_USERNAME: app
+      DB_PASSWORD: ${DB_PASSWORD:-12345678}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+    depends_on:
+      vote-db:
+        condition: service_healthy
+      kafka-cluster:
+        condition: service_started
