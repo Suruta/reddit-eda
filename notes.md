@@ -1,3 +1,19 @@
+## build service without running
+```cmd
+cd <service name>
+docker build -t <give service name>:<version> .
+```
+
+### through docker compose
+```cmd
+docker compose build <service name>
+```
+
+### build all of them
+```cmd
+docker compose build
+```
+
 ## Run kafka cluster
 ```cmd
 docker run --rm -d \
@@ -55,20 +71,3 @@ docker run --rm -d \
 	-e POSTGRES_PASSWORD=12345678 \
 	postgres:17
 ```
-
-## build service without running
-```cmd
-cd <service name>
-docker build -t <give service name>:<version> .
-```
-
-### through docker compose
-```cmd
-docker compose build <service name>
-```
-
-### build all of them
-```cmd
-docker compose build
-```
-
