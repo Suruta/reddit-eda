@@ -1,0 +1,19 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+  - package-ecosystem: maven
+    directories:
+      - /user-service
+      - /content-service
+      - /vote-service
+      - /notification-service
+    schedule: { interval: weekly }
+  - package-ecosystem: docker
+    directories:
+      - /user-service
+      - /content-service
+      - /vote-service
+      - /notification-service
+    schedule: { interval: weekly }
