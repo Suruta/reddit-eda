@@ -81,7 +81,7 @@ services:
       retries: 10
 
   content-service:
-    image: content-service:1.0.0
+    image: content-service:1.0.1
     build: ./content-service
     ports:
       - "9002:9002"
@@ -98,7 +98,7 @@ services:
         condition: service_started
 
   notification-service:
-    image: notification-service:1.0.0
+    image: notification-service:1.0.1
     build: ./notification-service
     container_name: notification-service
     environment:
@@ -116,7 +116,7 @@ services:
         condition: service_started
 
   user-service:
-    image: user-service:1.0.0
+    image: user-service:1.0.1
     build: ./user-service
     container_name: user-service
     ports:
@@ -136,7 +136,7 @@ services:
         condition: service_started
 
   vote-service:
-    image: vote-service:1.0.0
+    image: vote-service:1.0.1
     build: ./vote-service
     container_name: vote-service
     ports:
