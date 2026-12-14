@@ -82,6 +82,7 @@ services:
 
   content-service:
     image: content-service:1.0.0
+    build: ./content-service
     ports:
       - "9002:9002"
     environment:
@@ -98,6 +99,7 @@ services:
 
   notification-service:
     image: notification-service:1.0.0
+    build: ./notification-service
     container_name: notification-service
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://notification-db:5432/notification_db
@@ -115,6 +117,7 @@ services:
 
   user-service:
     image: user-service:1.0.0
+    build: ./user-service
     container_name: user-service
     ports:
       - "9001:9001"
@@ -134,6 +137,7 @@ services:
 
   vote-service:
     image: vote-service:1.0.0
+    build: ./vote-service
     container_name: vote-service
     ports:
       - "9003:9003"

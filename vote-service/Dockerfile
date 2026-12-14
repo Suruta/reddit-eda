@@ -6,13 +6,28 @@ WORKDIR /workspace
 
 # Resolve dependencies first so this layer is cached until pom.xml changes
 COPY pom.xml .
-RUN --mount=type=cache,target=/root/.m2 mvn -B -q dependency:go-offline
+RUN --mount=type=cache,target=/root/.m2 sh -c '\
+    attempt=1; \
+    until mvn -B -ntp dependency:go-offline; do \
+      if [ "$attempt" -ge 5 ]; then exit 1; fi; \
+      delay=$((attempt * 10)); \
+      echo "Maven dependency download failed; retrying in ${delay}s (attempt $((attempt + 1))/5)..." >&2; \
+      sleep "$delay"; \
+      attempt=$((attempt + 1)); \
+    done'
 
 COPY src ./src
-RUN --mount=type=cache,target=/root/.m2 \
-    mvn -B -q package -DskipTests \
-    && cp target/*.jar application.jar \
-    && java -Djarmode=tools -jar application.jar extract --layers --destination extracted
+RUN --mount=type=cache,target=/root/.m2 sh -c '\
+    attempt=1; \
+    until mvn -B -ntp package -DskipTests; do \
+      if [ "$attempt" -ge 5 ]; then exit 1; fi; \
+      delay=$((attempt * 10)); \
+      echo "Maven package failed; retrying in ${delay}s (attempt $((attempt + 1))/5)..." >&2; \
+      sleep "$delay"; \
+      attempt=$((attempt + 1)); \
+    done; \
+    cp target/*.jar application.jar; \
+    java -Djarmode=tools -jar application.jar extract --layers --destination extracted'
 
 # ---- Runtime stage ----
 FROM eclipse-temurin:25-jre AS runtime
