@@ -1,3 +1,14 @@
+x-replica: &replica
+  image: postgres:17
+  user: postgres
+  entrypoint: ["bash", "/start-replica.sh"]
+  restart: on-failure
+  volumes:
+    - ./replication/start-replica.sh:/start-replica.sh:ro
+
+x-replica-env: &replica-env
+  PGPASSWORD: ${REPLICATION_PASSWORD}
+
 services:
   kafka-cluster:
     image: lensesio/fast-data-dev
@@ -23,6 +34,30 @@ services:
       KAFKA_CLUSTERS_0_NAME: local
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka-cluster:9092
 
+  user-db-replica:
+    <<: *replica
+    ports: ["5443:5432"]
+    environment: { <<: *replica-env, PRIMARY_HOST: user-db }
+    depends_on: { user-db: { condition: service_healthy } }
+
+  content-db-replica:
+    <<: *replica
+    ports: ["5444:5432"]
+    environment: { <<: *replica-env, PRIMARY_HOST: content-db }
+    depends_on: { content-db: { condition: service_healthy } }
+
+  vote-db-replica:
+    <<: *replica
+    ports: ["5445:5432"]
+    environment: { <<: *replica-env, PRIMARY_HOST: vote-db }
+    depends_on: { vote-db: { condition: service_healthy } }
+
+  notification-db-replica:
+    <<: *replica
+    ports: ["5446:5432"]
+    environment: { <<: *replica-env, PRIMARY_HOST: notification-db }
+    depends_on: { notification-db: { condition: service_healthy } }
+
   user-db:
     image: postgres:17
     container_name: user-db
@@ -32,11 +67,14 @@ services:
       POSTGRES_USER: app
       POSTGRES_PASSWORD: ${DB_PASSWORD:-12345678}
       POSTGRES_DB: user_db
+      REPLICATION_PASSWORD: ${REPLICATION_PASSWORD}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U app -d user_db"]
       interval: 5s
       timeout: 3s
       retries: 10
+    volumes:
+      - ./replication/init-primary.sh:/docker-entrypoint-initdb.d/init-primary.sh:ro
 
   content-db:
     image: postgres:17
@@ -51,6 +89,8 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    volumes:
+      - ./replication/init-primary.sh:/docker-entrypoint-initdb.d/init-primary.sh:ro
 
   vote-db:
     image: postgres:17
@@ -65,6 +105,8 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    volumes:
+      - ./replication/init-primary.sh:/docker-entrypoint-initdb.d/init-primary.sh:ro
 
   notification-db:
     image: postgres:17
@@ -79,6 +121,8 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    volumes:
+      - ./replication/init-primary.sh:/docker-entrypoint-initdb.d/init-primary.sh:ro
 
   content-service:
     image: content-service:1.0.1
