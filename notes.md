@@ -1,73 +1,143 @@
-## build service without running
-```cmd
+## Common docker commands
+
+Build service without running
+```bash
 cd <service name>
 docker build -t <give service name>:<version> .
 ```
 
-### through docker compose
-```cmd
+Through docker compose
+```bash
 docker compose build <service name>
 ```
 
-### build all of them
-```cmd
+Build all of them
+```bash
 docker compose build
 ```
 
-## Run kafka cluster
-```cmd
-docker run --rm -d \
-	--network kafka-net \
-	-p 2181:2181 \
-	-p 3030:3030 \
-	-p 9092:9092 \
-	-p 8081:8081 \
-	-p 8082:8082 \
-	-e ADV_HOST=kafka-cluster \
-	--name kafka-cluster \
-	lensesio/fast-data-dev
+## Set up replicas for each service
+
+1. Create the primary script in `replication/init-primary.sh`
+```bash
+#!/bin/bash
+set -e
+
+psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v pass="$REPLICATION_PASSWORD" <<'SQL'
+SELECT format('CREATE ROLE replicator WITH REPLICATION LOGIN PASSWORD %L', :'pass')
+WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'replicator') \gexec
+
+SELECT pg_create_physical_replication_slot('replica_slot')
+WHERE NOT EXISTS (SELECT FROM pg_replication_slots WHERE slot_name = 'replica_slot');
+SQL
+
+grep -q '^host replication replicator' "$PGDATA/pg_hba.conf" ||
+  echo 'host replication replicator all scram-sha-256' >> "$PGDATA/pg_hba.conf"
+
+psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c 'SELECT pg_reload_conf()'
 ```
 
-## Run kafka ui
-```cmd
-docker run --rm -d \
-	--network kafka-net \
-	-p 8080:8080 \
-	-e DYNAMIC_CONFIG_ENABLED=true \
-	-e KAFKA_CLUSTERS_0_NAME=local \
-	-e KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka-cluster:9092 \
-	--name kafka-ui \
-	kafbat/kafka-ui
+2. Create the replica script `replication/start-replica.sh`
+```bash
+#!/bin/bash
+set -e
+
+# Clone the primary only on first start
+if [ ! -s "$PGDATA/PG_VERSION" ]; then
+  pg_basebackup -h "$PRIMARY_HOST" -U replicator -D "$PGDATA" -R -X stream -S replica_slot
+fi
+
+exec docker-entrypoint.sh postgres
 ```
 
-## Run dbs
-```cmd
-docker run --rm -d \
-	--name user-db \
-	-p 5433:5432 \
-	-e POSTGRES_DB=user_db \
-	-e POSTGRES_USER=app \
-	-e POSTGRES_PASSWORD=12345678 \
-	postgres:17
-docker run --rm -d \
-	--name content-db \
-	-p 5434:5432 \
-	-e POSTGRES_DB=content_db \
-	-e POSTGRES_USER=app \
-	-e POSTGRES_PASSWORD=12345678 \
-	postgres:17
-docker run --rm -d \
-	--name vote-db \
-	-p 5435:5432 \
-	-e POSTGRES_DB=vote_db \
-	-e POSTGRES_USER=app \
-	-e POSTGRES_PASSWORD=12345678 \
-	postgres:17
-docker run --rm -d \
-	--name notification-db \
-	-p 5436:5432 \
-	-e POSTGRES_DB=notification_db \
-	-e POSTGRES_USER=app \
-	-e POSTGRES_PASSWORD=12345678 \
-	postgres:17
+3. Update the primaries
+Add one variable to your existing &db-env block:
+```bash
+REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:-replica_pass}
 ```
+
+Add this to each of the four database services:
+```bash
+volumes:
+	- ./replication/init-primary.sh:/docker-entrypoint-initdb.d/init-primary.sh:ro
+```
+
+4. Add the replicas
+Put these at the top level of the compose file:
+```bash
+x-replica: &replica
+  image: postgres:17
+  user: postgres
+  entrypoint: ["bash", "/start-replica.sh"]
+  restart: on-failure
+  volumes:
+    - ./replication/start-replica.sh:/start-replica.sh:ro
+
+x-replica-env: &replica-env
+  PGPASSWORD: ${REPLICATION_PASSWORD:-replica_pass}
+```
+
+Put these under `services:`:
+```bash
+  user-db-replica:
+    <<: *replica
+    ports: ["5443:5432"]
+    environment: { <<: *replica-env, PRIMARY_HOST: user-db }
+    depends_on: { user-db: { condition: service_healthy } }
+
+  content-db-replica:
+    <<: *replica
+    ports: ["5444:5432"]
+    environment: { <<: *replica-env, PRIMARY_HOST: content-db }
+    depends_on: { content-db: { condition: service_healthy } }
+
+  vote-db-replica:
+    <<: *replica
+    ports: ["5445:5432"]
+    environment: { <<: *replica-env, PRIMARY_HOST: vote-db }
+    depends_on: { vote-db: { condition: service_healthy } }
+
+  notification-db-replica:
+    <<: *replica
+    ports: ["5446:5432"]
+    environment: { <<: *replica-env, PRIMARY_HOST: notification-db }
+    depends_on: { notification-db: { condition: service_healthy } }
+```
+
+5. Start everything
+```bash
+docker compose up -d --wait user-db content-db vote-db notification-db
+
+for db in user-db content-db vote-db notification-db; do
+  docker compose exec $db bash /docker-entrypoint-initdb.d/init-primary.sh
+done
+
+docker compose up -d
+```
+
+6. Verify
+```bash
+# Should show one row with state = streaming
+docker compose exec user-db psql -U app -d user_db -c "SELECT client_addr, state FROM pg_stat_replication;"
+
+# Write on the primary, read on the replica
+docker compose exec user-db psql -U app -d user_db -c "CREATE TABLE repl_test AS SELECT 1 AS id;"
+docker compose exec user-db-replica psql -U app -d user_db -c "SELECT * FROM repl_test;"
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
