@@ -11,7 +11,7 @@ public class PostSecurity {
 
     private final PostRepository postRepository;
 
-    @Transactional(readOnly = true)
+    @Transactional
     public boolean isOwner(Long postId, String username) {
         return postRepository.findById(postId)
                 .map(p -> username.equals(p.getAuthorUsername()))

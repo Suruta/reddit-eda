@@ -37,6 +37,18 @@ spring:
       properties:
         "[spring.json.trusted.packages]": "*"
 
+app:
+  datasource:
+    writer:
+      jdbc-url: ${DB_WRITE_URL:jdbc:postgresql://localhost:5434/content_db}
+      username: ${DB_USERNAME}
+      password: ${DB_PASSWORD}
+    reader:
+      jdbc-url: ${DB_READ_URL:jdbc:postgresql://localhost:5444/content_db}
+      username: ${DB_USERNAME}
+      password: ${DB_PASSWORD}
+      read-only: true
+
 jwt:
   secret:
     key: ${JWT_SECRET_KEY}

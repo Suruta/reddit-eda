@@ -125,17 +125,21 @@ services:
       - ./replication/init-primary.sh:/docker-entrypoint-initdb.d/init-primary.sh:ro
 
   content-service:
-    image: content-service:1.0.1
+    image: content-service:1.0.2
     build: ./content-service
     ports:
       - "9002:9002"
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://content-db:5432/content_db
+      # SPRING_DATASOURCE_URL: jdbc:postgresql://content-db:5432/content_db
+      DB_WRITE_URL: jdbc:postgresql://content-db:5432/content_db
+      DB_READ_URL: jdbc:postgresql://content-db-replica:5432/content_db
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka-cluster:9092
       DB_USERNAME: ${DB_USERNAME}
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY}
     depends_on:
+      content-db-replica:
+        condition: service_started
       content-db:
         condition: service_healthy
       kafka-cluster:
