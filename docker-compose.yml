@@ -34,29 +34,11 @@ services:
       KAFKA_CLUSTERS_0_NAME: local
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka-cluster:9092
 
-  user-db-replica:
-    <<: *replica
-    ports: ["5443:5432"]
-    environment: { <<: *replica-env, PRIMARY_HOST: user-db }
-    depends_on: { user-db: { condition: service_healthy } }
-
   content-db-replica:
     <<: *replica
     ports: ["5444:5432"]
     environment: { <<: *replica-env, PRIMARY_HOST: content-db }
     depends_on: { content-db: { condition: service_healthy } }
-
-  vote-db-replica:
-    <<: *replica
-    ports: ["5445:5432"]
-    environment: { <<: *replica-env, PRIMARY_HOST: vote-db }
-    depends_on: { vote-db: { condition: service_healthy } }
-
-  notification-db-replica:
-    <<: *replica
-    ports: ["5446:5432"]
-    environment: { <<: *replica-env, PRIMARY_HOST: notification-db }
-    depends_on: { notification-db: { condition: service_healthy } }
 
   user-db:
     image: postgres:17

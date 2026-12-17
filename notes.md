@@ -16,6 +16,14 @@ Build all of them
 docker compose build
 ```
 
+access db through docker
+```bash
+docker exec -it user-db psql -U app -d user_db -c "\dt;"
+docker exec -it content-db psql -U app -d content_db -c "\dt;"
+docker exec -it notification-db psql -U app -d notification_db -c "\dt;"
+docker exec -it vote-db psql -U app -d vote_db -c "\dt;"
+```
+
 ## Set up replicas for each service
 
 1. Create the primary script in `replication/init-primary.sh`
@@ -124,6 +132,32 @@ docker compose exec user-db psql -U app -d user_db -c "SELECT client_addr, state
 docker compose exec user-db psql -U app -d user_db -c "CREATE TABLE repl_test AS SELECT 1 AS id;"
 docker compose exec user-db-replica psql -U app -d user_db -c "SELECT * FROM repl_test;"
 ```
+
+## Verify the read and write
+
+Turn on the logs
+```bash
+for db in content-db content-db-replica; do
+  docker compose exec $db psql -U app -d content_db \
+    -c "ALTER SYSTEM SET log_statement = 'all';" \
+    -c "SELECT pg_reload_conf();"
+done
+```
+
+Follow the logs
+```bash
+docker compose logs -f --tail=0 content-db content-db-replica
+```
+
+Turn off the logs
+```bash
+for db in content-db content-db-replica; do
+  docker compose exec $db psql -U app -d content_db \
+    -c "ALTER SYSTEM RESET log_statement;" \
+    -c "SELECT pg_reload_conf();"
+done
+```
+
 
 
 
